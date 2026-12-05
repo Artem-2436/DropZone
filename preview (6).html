@@ -1,0 +1,1772 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="description" content="Vinget DropZone — мгновенный обмен текстом, кодом, ссылками и изображениями.">
+<title>𝕏ℂ𝕆ℝ𝕋𝔼𝕏 DropZone — Vinget</title>
+
+<!-- ==========================================
+     CONFIGURATION — ЗАПОЛНИ СВОИ ДАННЫЕ
+=========================================== -->
+<script>
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const CLOUDFLARE_WORKER_URL = ""; // Необязательно
+</script>
+
+<!-- Supabase SDK v2 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- QR Code generator -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --bg: #f3f5fa;
+    --text: #171a26;
+    --muted: #858b9d;
+    --blue: #4779ef;
+    --blue2: #6997ff;
+    --glass: rgba(255,255,255,.66);
+    --border: rgba(255,255,255,.85);
+    --shadow: 0 15px 50px rgba(49,67,110,.09);
+    --radius: 25px;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(ellipse at 10% 5%, rgba(128,168,255,.23), transparent 35%),
+        radial-gradient(ellipse at 90% 30%, rgba(192,174,255,.22), transparent 35%),
+        radial-gradient(ellipse at 50% 100%, rgba(121,205,255,.17), transparent 45%),
+        var(--bg);
+    background-attachment: fixed;
+}
+
+button, textarea, input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.app {
+    width: min(100% - 32px, 720px);
+    margin: 0 auto;
+    padding: 28px 0 45px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 38px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    width: 47px;
+    height: 47px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 23px;
+    font-weight: 900;
+    background: linear-gradient(145deg,#79a8ff,#4772e8);
+    box-shadow: 0 7px 22px rgba(71,121,239,.3);
+}
+
+.brand-name {
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: -.7px;
+}
+
+.brand-sub {
+    margin-top: 3px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.connection {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 13px;
+    background: rgba(255,255,255,.62);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #777e90;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e4a43c;
+}
+
+.dot.online { background: #28c784; }
+.dot.offline { background: #e65d6d; }
+
+.hero {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.hero h1 {
+    margin: 0;
+    font-size: clamp(29px, 6vw, 43px);
+    font-weight: 900;
+    letter-spacing: -2px;
+}
+
+.hero h1 span {
+    background: linear-gradient(100deg,#4779ef,#9c79e9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hero p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 12px;
+}
+
+.glass {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(28px) saturate(170%);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    box-shadow: var(--shadow);
+}
+
+.tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 19px;
+    margin-bottom: 20px;
+}
+
+.tab {
+    border: none;
+    background: transparent;
+    border-radius: 14px;
+    padding: 14px 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--muted);
+    transition: .2s;
+}
+
+.tab.active {
+    background: white;
+    color: var(--blue);
+    box-shadow: 0 4px 15px rgba(30,50,100,.08);
+}
+
+.panel {
+    padding: 25px;
+    border-radius: var(--radius);
+    animation: appear .3s ease;
+}
+
+@keyframes appear {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.panel-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0 0 7px;
+}
+
+.panel-description {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 22px;
+    line-height: 1.6;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 180px;
+    resize: vertical;
+    border: 1px solid rgba(125,145,185,.13);
+    outline: none;
+    border-radius: 18px;
+    padding: 17px;
+    background: rgba(255,255,255,.66);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+    transition: .2s;
+}
+
+textarea:focus, input:focus {
+    border-color: var(--blue2);
+    box-shadow: 0 0 0 3px rgba(71,121,239,.09);
+}
+
+textarea::placeholder, input::placeholder {
+    color: #a7adbc;
+}
+
+.editor-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 9px;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.upload-button {
+    margin-top: 17px;
+    width: 100%;
+    border: 1px dashed rgba(71,121,239,.4);
+    background: rgba(71,121,239,.045);
+    color: var(--blue);
+    padding: 15px;
+    border-radius: 15px;
+    font-weight: 700;
+    font-size: 12px;
+    transition: .2s;
+}
+
+.upload-button:hover {
+    background: rgba(71,121,239,.1);
+}
+
+#imagePreview {
+    display: none;
+    position: relative;
+    margin-top: 13px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: white;
+    padding: 8px;
+}
+
+#imagePreview img {
+    display: block;
+    max-width: 100%;
+    max-height: 230px;
+    object-fit: contain;
+    margin: auto;
+    border-radius: 10px;
+}
+
+.remove-image {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    color: white;
+    background: #e65d6d;
+}
+
+.section-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    margin: 23px 0 11px;
+    color: #747d91;
+    letter-spacing: .3px;
+}
+
+.expiry-options {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 8px;
+}
+
+.expiry-option {
+    border: 1px solid rgba(120,140,180,.15);
+    border-radius: 14px;
+    padding: 13px 5px;
+    background: rgba(255,255,255,.5);
+    font-size: 11px;
+    color: #777e90;
+    font-weight: 700;
+    transition: .2s;
+}
+
+.expiry-option.active {
+    border-color: var(--blue);
+    background: rgba(71,121,239,.08);
+    color: var(--blue);
+}
+
+.expiry-option small {
+    display: block;
+    margin-top: 5px;
+    font-size: 9px;
+    font-weight: 500;
+}
+
+.toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 21px;
+    padding: 15px;
+    border-radius: 15px;
+    background: rgba(255,255,255,.43);
+}
+
+.toggle-text {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.toggle-text small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    margin-top: 5px;
+}
+
+.switch {
+    appearance: none;
+    width: 43px;
+    height: 25px;
+    background: #cbd0db;
+    border-radius: 20px;
+    position: relative;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.switch:checked {
+    background: var(--blue);
+}
+
+.switch::before {
+    content: "";
+    position: absolute;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    background: white;
+    transition: .2s;
+    box-shadow: 0 1px 3px #0002;
+}
+
+.switch:checked::before {
+    transform: translateX(18px);
+}
+
+#passwordArea {
+    display: none;
+    margin-top: 12px;
+}
+
+#secretInput {
+    width: 100%;
+    padding: 14px;
+    background: rgba(255,255,255,.7);
+    border: 1px solid rgba(120,140,180,.2);
+    border-radius: 13px;
+    outline: none;
+    font-size: 13px;
+}
+
+.primary-button {
+    width: 100%;
+    border: none;
+    padding: 17px;
+    border-radius: 16px;
+    color: white;
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 23px;
+    background: linear-gradient(110deg,#5689fa,#756ce8);
+    box-shadow: 0 8px 22px rgba(71,121,239,.24);
+    transition: .2s;
+}
+
+.primary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(71,121,239,.3);
+}
+
+.primary-button:active {
+    transform: scale(.99);
+}
+
+.pin-area {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 30px 0;
+}
+
+.pin {
+    width: 65px;
+    height: 76px;
+    text-align: center;
+    font-size: 29px;
+    font-weight: 800;
+    color: var(--blue);
+    border: 1px solid rgba(120,140,180,.19);
+    border-radius: 17px;
+    background: rgba(255,255,255,.73);
+    outline: none;
+}
+
+.pin:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 4px rgba(71,121,239,.1);
+}
+
+.result {
+    display: none;
+    margin-top: 20px;
+    border-radius: 22px;
+    padding: 22px;
+    animation: appear .3s ease;
+}
+
+.result-code {
+    font-size: 43px;
+    font-weight: 900;
+    letter-spacing: 9px;
+    color: var(--blue);
+    text-align: center;
+    margin: 15px 0;
+}
+
+.result-link {
+    display: block;
+    text-align: center;
+    color: #75839b;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    margin: 13px 0;
+    text-decoration: none;
+}
+
+.qr {
+    display: flex;
+    justify-content: center;
+    margin: 20px auto;
+}
+
+.qr img {
+    border-radius: 8px;
+    padding: 8px;
+    background: white;
+}
+
+.action-button {
+    width: 100%;
+    border: 1px solid rgba(120,140,180,.15);
+    border-radius: 13px;
+    padding: 13px;
+    margin-top: 9px;
+    background: rgba(255,255,255,.72);
+    font-size: 12px;
+    font-weight: 700;
+    color: #4f638b;
+    transition: .2s;
+}
+
+.action-button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.content-box {
+    background: rgba(255,255,255,.73);
+    border: 1px solid rgba(120,140,180,.1);
+    border-radius: 15px;
+    padding: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.8;
+    max-height: 380px;
+    overflow: auto;
+}
+
+.content-box a {
+    color: var(--blue);
+}
+
+.received-image {
+    width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    border-radius: 15px;
+    background: white;
+    margin-top: 15px;
+}
+
+.status-message {
+    text-align: center;
+    font-size: 12px;
+    padding: 14px;
+    border-radius: 13px;
+    background: rgba(255,255,255,.6);
+    color: #81899a;
+    margin-top: 15px;
+}
+
+.status-message.error {
+    color: #d65b69;
+    background: rgba(255,230,233,.7);
+}
+
+.status-message.success {
+    color: #218e69;
+    background: rgba(220,255,239,.7);
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    margin-top: 28px;
+    text-align: center;
+    color: #a0a6b5;
+    font-size: 10px;
+    line-height: 1.9;
+}
+
+footer strong {
+    color: #7d8cae;
+}
+
+.stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 9px;
+    padding: 8px 13px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.48);
+}
+
+.loader {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255,255,255,.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    vertical-align: middle;
+    margin-right: 7px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@media(max-width:480px) {
+    .app {
+        width: calc(100% - 22px);
+        padding-top: 18px;
+    }
+
+    header { margin-bottom: 30px; }
+    .panel { padding: 18px; }
+    .pin-area { gap: 8px; }
+    .pin { width: 59px; height: 68px; }
+    .brand-name { font-size: 13px; }
+    .connection { font-size: 10px; padding: 8px 10px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+    <div class="brand">
+        <div class="brand-icon">𝕏</div>
+        <div>
+            <div class="brand-name">𝕏ℂ𝕆ℝ𝕋𝔼𝕏 DropZone</div>
+            <div class="brand-sub">POWERED BY VINGET</div>
+        </div>
+    </div>
+
+    <div class="connection">
+        <span class="dot" id="connectionDot"></span>
+        <span id="connectionText">Подключение...</span>
+    </div>
+</header>
+
+<section class="hero">
+    <h1>Share anything.<br><span>Anywhere.</span></h1>
+    <p>Твой личный мост между устройствами.<br>
+    Без регистрации. Без лишних действий.</p>
+</section>
+
+<div class="tabs glass">
+    <button class="tab active" id="sendTab" onclick="switchTab('send')">
+        📤 Отправить
+    </button>
+    <button class="tab" id="receiveTab" onclick="switchTab('receive')">
+        📥 Получить по коду
+    </button>
+</div>
+
+<!-- SEND PANEL -->
+<section class="panel glass" id="sendPanel">
+
+    <h2 class="panel-title">Создать новый Drop</h2>
+    <p class="panel-description">
+        Вставь текст, ссылку или программный код.
+        Всё будет доступно с любого твоего устройства.
+    </p>
+
+    <textarea
+        id="contentInput"
+        maxlength="1000000"
+        placeholder="Напиши что-нибудь или вставь сюда текст, ссылку, код..."></textarea>
+
+    <div class="editor-bottom">
+        <span>🔐 Данные передаются через HTTPS</span>
+        <span id="charCount">0 символов</span>
+    </div>
+
+    <input
+        type="file"
+        id="imageInput"
+        accept="image/*"
+        hidden
+    >
+
+    <button class="upload-button" onclick="document.getElementById('imageInput').click()">
+        🖼️ Прикрепить фото / скриншот
+    </button>
+
+    <div id="imagePreview">
+        <img id="previewImg" alt="Предпросмотр изображения">
+        <button class="remove-image" onclick="removeImage()">×</button>
+    </div>
+
+    <span class="section-label">⏱ Время жизни дропа</span>
+
+    <div class="expiry-options">
+        <button class="expiry-option active" data-expiry="10" onclick="selectExpiry(this)">
+            10 минут
+            <small>Быстрый обмен</small>
+        </button>
+
+        <button class="expiry-option" data-expiry="60" onclick="selectExpiry(this)">
+            1 час
+            <small>Стандартный</small>
+        </button>
+
+        <button class="expiry-option" data-expiry="once" onclick="selectExpiry(this)">
+            Одноразовый
+            <small>🔥 Один просмотр</small>
+        </button>
+    </div>
+
+    <div class="toggle-row">
+        <div class="toggle-text">
+            🔒 Защитить секретным словом
+            <small>Потребуется при получении дропа</small>
+        </div>
+        <input type="checkbox" class="switch" id="passwordToggle"
+            onchange="togglePassword()">
+    </div>
+
+    <div id="passwordArea">
+        <input
+            id="secretInput"
+            type="password"
+            maxlength="100"
+            placeholder="Придумай секретное слово"
+            autocomplete="new-password"
+        >
+    </div>
+
+    <div class="toggle-row">
+        <div class="toggle-text">
+            ✨ Умная обработка (Cloudflare AI)
+            <small>Доступна, если настроен Worker</small>
+        </div>
+        <input type="checkbox" class="switch" id="aiToggle"
+            disabled>
+    </div>
+
+    <button class="primary-button" id="createButton" onclick="createDrop()">
+        ⚡ Создать Drop и получить 4-значный код
+    </button>
+
+    <div class="status-message hidden" id="sendStatus"></div>
+
+    <!-- CREATED DROP -->
+    <div class="result glass" id="createdResult">
+        <div style="text-align:center;font-size:12px;color:#858b9d;font-weight:700">
+            ТВОЙ DROP УСПЕШНО СОЗДАН
+        </div>
+
+        <div class="result-code" id="createdCode">0000</div>
+
+        <div class="qr" id="qrCode"></div>
+
+        <a class="result-link" id="createdLink" href="#"></a>
+
+        <button class="action-button" onclick="copyCreatedCode()">
+            📋 Скопировать код
+        </button>
+
+        <button class="action-button" onclick="copyCreatedLink()">
+            🔗 Скопировать прямую ссылку
+        </button>
+
+        <div class="status-message success">
+            Готово! Открой DropZone на другом устройстве и введи код.
+        </div>
+    </div>
+</section>
+
+<!-- RECEIVE PANEL -->
+<section class="panel glass hidden" id="receivePanel">
+
+    <h2 class="panel-title">Получить Drop</h2>
+    <p class="panel-description">
+        Введи четырёхзначный код, который тебе отправили.
+        Если у тебя есть прямая ссылка — код подставится автоматически.
+    </p>
+
+    <div class="pin-area" id="pinArea">
+        <input class="pin" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Первая цифра">
+        <input class="pin" inputmode="numeric" maxlength="1" aria-label="Вторая цифра">
+        <input class="pin" inputmode="numeric" maxlength="1" aria-label="Третья цифра">
+        <input class="pin" inputmode="numeric" maxlength="1" aria-label="Четвёртая цифра">
+    </div>
+
+    <button class="primary-button" id="receiveButton" onclick="receiveDrop()">
+        📥 Получить содержимое
+    </button>
+
+    <div class="status-message hidden" id="receiveStatus"></div>
+
+    <!-- RECEIVED DROP -->
+    <div class="result glass" id="receivedResult">
+        <div style="font-size:12px;font-weight:800;color:#268f70;text-align:center;margin-bottom:16px">
+            ✓ DROP УСПЕШНО ПОЛУЧЕН
+        </div>
+
+        <div id="receivedTextArea" class="hidden">
+            <div class="section-label">📝 ТЕКСТ / КОД</div>
+            <div class="content-box" id="receivedText"></div>
+
+            <button class="action-button" onclick="copyReceivedText()">
+                📋 Скопировать в 1 клик
+            </button>
+
+            <button class="action-button hidden" id="openLinkButton" onclick="openReceivedLink()">
+                🌐 Открыть ссылку
+            </button>
+
+            <button class="action-button hidden" id="summarizeButton" onclick="runAI('summarize')">
+                ✨ Кратко пересказать
+            </button>
+
+            <button class="action-button hidden" id="formatButton" onclick="runAI('format')">
+                🪄 Исправить ошибки / отформатировать
+            </button>
+        </div>
+
+        <div id="receivedImageArea" class="hidden">
+            <div class="section-label">🖼️ ИЗОБРАЖЕНИЕ</div>
+            <img class="received-image" id="receivedImage" alt="Полученное изображение">
+
+            <button class="action-button" onclick="downloadReceivedImage()">
+                ⬇️ Скачать изображение
+            </button>
+        </div>
+
+        <div class="status-message" id="receivedInfo"></div>
+        <div id="aiResult" class="content-box hidden" style="margin-top:15px"></div>
+    </div>
+</section>
+
+<footer>
+    <strong>𝕏ℂ𝕆ℝ𝕋𝔼ℂ DropZone</strong> · A Vinget Project<br>
+    Instant. Private by design. Cross-platform.
+    <div class="stats">
+        ⚡ Передано дропов: <strong id="dropCounter">—</strong>
+    </div>
+    <br>
+    <span>© 2026 Vinget · All systems operational</span>
+</footer>
+
+</div>
+
+<script>
+/* ==========================================
+   𝕏ℂ𝕆ℝ𝕋𝔼ℂ DROPZONE — APPLICATION
+=========================================== */
+
+const CONFIG = {
+    TABLE: "xd_drops",
+    CODE_LENGTH: 4,
+    MAX_IMAGE_WIDTH: 1280,
+    IMAGE_QUALITY: 0.8,
+    MAX_IMAGE_SIZE: 15 * 1024 * 1024,
+    AI_ENABLED: Boolean(CLOUDFLARE_WORKER_URL)
+};
+
+let db = null;
+let selectedExpiry = 10;
+let imageData = null;
+let createdDropCode = "";
+let receivedDrop = null;
+let isReceiving = false;
+let aiEnabledForReceived = false;
+
+const $ = id => document.getElementById(id);
+
+function showStatus(id, message, type = "") {
+    const element = $(id);
+    element.textContent = message;
+    element.className = "status-message";
+    if (type) element.classList.add(type);
+}
+
+function hideStatus(id) {
+    $(id).classList.add("hidden");
+}
+
+function setLoading(button, loading, text) {
+    button.disabled = loading;
+    if (loading) {
+        button.innerHTML = '<span class="loader"></span>' + text;
+    } else {
+        button.textContent = text;
+    }
+}
+
+/* ==========================================
+   DATABASE INITIALIZATION
+=========================================== */
+
+async function initializeDatabase() {
+    try {
+        if (
+            !window.supabase ||
+            SUPABASE_URL.includes("YOUR-PROJECT") ||
+            SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")
+        ) {
+            throw new Error("Не настроены Supabase credentials");
+        }
+
+        db = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_ANON_KEY,
+            {
+                auth: {
+                    persistSession: false,
+                    autoRefreshToken: false
+                }
+            }
+        );
+
+        const { error } = await db
+            .from(CONFIG.TABLE)
+            .select("id")
+            .limit(1);
+
+        if (error) throw error;
+
+        setConnection(true);
+
+        await cleanupExpiredDrops();
+        await updateCounter();
+
+    } catch (error) {
+        console.error("Supabase:", error);
+        setConnection(false);
+    }
+}
+
+function setConnection(online) {
+    $("connectionDot").className = online
+        ? "dot online"
+        : "dot offline";
+
+    $("connectionText").textContent = online
+        ? "База подключена"
+        : "Нет подключения";
+}
+
+/* ==========================================
+   EXPIRED DROPS CLEANUP
+=========================================== */
+
+async function cleanupExpiredDrops() {
+    if (!db) return;
+
+    try {
+        const { error } = await db
+            .from(CONFIG.TABLE)
+            .delete()
+            .lt("expires_at", new Date().toISOString());
+
+        if (error) throw error;
+    } catch (error) {
+        console.error("Cleanup error:", error);
+    }
+}
+
+/* ==========================================
+   COUNTER
+=========================================== */
+
+async function updateCounter() {
+    if (!db) return;
+
+    try {
+        const { count, error } = await db
+            .from(CONFIG.TABLE)
+            .select("*", {
+                count: "exact",
+                head: true
+            });
+
+        if (error) throw error;
+
+        $("dropCounter").textContent =
+            (count ?? 0).toLocaleString("ru-RU");
+
+    } catch (error) {
+        console.error("Counter:", error);
+    }
+}
+
+/* ==========================================
+   TABS
+=========================================== */
+
+function switchTab(tab) {
+    $("sendPanel").classList.toggle("hidden", tab !== "send");
+    $("receivePanel").classList.toggle("hidden", tab !== "receive");
+
+    $("sendTab").classList.toggle("active", tab === "send");
+    $("receiveTab").classList.toggle("active", tab === "receive");
+}
+
+/* ==========================================
+   EXPIRY
+=========================================== */
+
+function selectExpiry(button) {
+    document.querySelectorAll(".expiry-option").forEach(el => {
+        el.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    selectedExpiry = button.dataset.expiry === "once"
+        ? "once"
+        : Number(button.dataset.expiry);
+}
+
+/* ==========================================
+   PASSWORD
+=========================================== */
+
+function togglePassword() {
+    $("passwordArea").style.display =
+        $("passwordToggle").checked ? "block" : "none";
+}
+
+async function hashSecret(secret) {
+    const data = new TextEncoder().encode(secret);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+
+    return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+/* ==========================================
+   TEXT COUNTER
+=========================================== */
+
+$("contentInput").addEventListener("input", () => {
+    $("charCount").textContent =
+        $("contentInput").value.length.toLocaleString("ru-RU") +
+        " символов";
+});
+
+/* ==========================================
+   IMAGE COMPRESSION
+=========================================== */
+
+$("imageInput").addEventListener("change", async event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        alert("Выбери файл изображения.");
+        return;
+    }
+
+    if (file.size > CONFIG.MAX_IMAGE_SIZE) {
+        alert("Изображение слишком большое. Максимум 15 МБ.");
+        return;
+    }
+
+    try {
+        const img = new Image();
+        const objectURL = URL.createObjectURL(file);
+
+        img.onload = () => {
+            try {
+                const scale = Math.min(
+                    1,
+                    CONFIG.MAX_IMAGE_WIDTH / img.width
+                );
+
+                const canvas = document.createElement("canvas");
+
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+
+                const ctx = canvas.getContext("2d");
+
+                ctx.drawImage(
+                    img,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                imageData = canvas.toDataURL("image/jpeg", CONFIG.IMAGE_QUALITY);
+
+                $("previewImg").src = imageData;
+                $("imagePreview").style.display = "block";
+
+                URL.revokeObjectURL(objectURL);
+
+            } catch (error) {
+                console.error(error);
+                alert("Не удалось обработать изображение.");
+                URL.revokeObjectURL(objectURL);
+            }
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(objectURL);
+            alert("Не удалось загрузить изображение.");
+        };
+
+        img.src = objectURL;
+
+    } catch (error) {
+        console.error(error);
+        alert("Ошибка обработки изображения.");
+    }
+});
+
+function removeImage() {
+    imageData = null;
+    $("imageInput").value = "";
+    $("previewImg").src = "";
+    $("imagePreview").style.display = "none";
+}
+
+/* ==========================================
+   RANDOM UNIQUE 4-DIGIT CODE
+=========================================== */
+
+function generateCode() {
+    const array = new Uint32Array(1);
+    const limit = Math.floor(4294967296 / 9000) * 9000;
+
+    do {
+        crypto.getRandomValues(array);
+    } while (array[0] >= limit);
+
+    return String(1000 + (array[0] % 9000));
+}
+
+async function createUniqueCode() {
+    for (let i = 0; i < 30; i++) {
+        const code = generateCode();
+
+        const { data, error } = await db
+            .from(CONFIG.TABLE)
+            .select("id")
+            .eq("code", code)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) return code;
+    }
+
+    throw new Error(
+        "Не удалось подобрать свободный код. Попробуй ещё раз."
+    );
+}
+
+/* ==========================================
+   CREATE DROP
+=========================================== */
+
+async function createDrop() {
+    if (!db) {
+        showStatus(
+            "sendStatus",
+            "Нет подключения к Supabase. Проверь настройки.",
+            "error"
+        );
+        $("sendStatus").classList.remove("hidden");
+        return;
+    }
+
+    const content = $("contentInput").value.trim();
+    const secret = $("secretInput").value.trim();
+
+    if (!content && !imageData) {
+        showStatus(
+            "sendStatus",
+            "Добавь текст или изображение.",
+            "error"
+        );
+        $("sendStatus").classList.remove("hidden");
+        return;
+    }
+
+    if ($("passwordToggle").checked && !secret) {
+        showStatus(
+            "sendStatus",
+            "Введи секретное слово.",
+            "error"
+        );
+        $("sendStatus").classList.remove("hidden");
+        return;
+    }
+
+    const button = $("createButton");
+
+    try {
+        hideStatus("sendStatus");
+        $("createdResult").style.display = "none";
+
+        setLoading(
+            button,
+            true,
+            "Создаём твой Drop..."
+        );
+
+        const code = await createUniqueCode();
+
+        let expiresAt;
+
+        if (selectedExpiry === "once") {
+            // Одноразовые записи имеют ограниченный срок хранения.
+            expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        } else {
+            expiresAt = new Date(
+                Date.now() + selectedExpiry * 60 * 1000
+            );
+        }
+
+        const passwordHash = secret
+            ? await hashSecret(secret)
+            : null;
+
+        const payload = {
+            code: code,
+            content_text: content || null,
+            image_data: imageData || null,
+            password_hint: passwordHash,
+            is_one_time: selectedExpiry === "once",
+            expires_at: expiresAt.toISOString()
+        };
+
+        const { error } = await db
+            .from(CONFIG.TABLE)
+            .insert(payload);
+
+        if (error) throw error;
+
+        createdDropCode = code;
+
+        $("createdCode").textContent = code;
+
+        const url = new URL(window.location.href);
+        url.search = "";
+        url.hash = "";
+        url.searchParams.set("code", code);
+
+        const directLink = url.toString();
+
+        $("createdLink").href = directLink;
+        $("createdLink").textContent = directLink;
+
+        $("qrCode").innerHTML = "";
+
+        if (window.QRCode) {
+            new QRCode($("qrCode"), {
+                text: directLink,
+                width: 160,
+                height: 160,
+                colorDark: "#24365d",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        $("createdResult").style.display = "block";
+
+        await updateCounter();
+
+        showStatus(
+            "sendStatus",
+            "Drop создан! Отправь код получателю.",
+            "success"
+        );
+        $("sendStatus").classList.remove("hidden");
+
+        $("createdResult").scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+
+    } catch (error) {
+        console.error("Create drop:", error);
+
+        showStatus(
+            "sendStatus",
+            error.message || "Не удалось создать Drop.",
+            "error"
+        );
+        $("sendStatus").classList.remove("hidden");
+
+    } finally {
+        setLoading(
+            button,
+            false,
+            "⚡ Создать Drop и получить 4-значный код"
+        );
+    }
+}
+
+/* ==========================================
+   COPY FUNCTIONS
+=========================================== */
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        const result = document.execCommand("copy");
+        textarea.remove();
+
+        return result;
+    }
+}
+
+async function copyCreatedCode() {
+    if (await copyText(createdDropCode)) {
+        alert("Код скопирован: " + createdDropCode);
+    }
+}
+
+async function copyCreatedLink() {
+    if (await copyText($("createdLink").href)) {
+        alert("Ссылка скопирована!");
+    }
+}
+
+async function copyReceivedText() {
+    const text = receivedDrop?.content_text || "";
+
+    if (await copyText(text)) {
+        alert("Текст скопирован!");
+    }
+}
+
+/* ==========================================
+   PIN INPUTS
+=========================================== */
+
+const pinInputs = Array.from(
+    document.querySelectorAll(".pin")
+);
+
+pinInputs.forEach((input, index) => {
+    input.addEventListener("input", event => {
+        const value = event.target.value.replace(/\D/g, "");
+
+        if (value.length > 1) {
+            fillPin(value);
+            return;
+        }
+
+        event.target.value = value;
+
+        if (value && index < 3) {
+            pinInputs[index + 1].focus();
+        }
+
+        if (pinInputs.every(item => item.value)) {
+            receiveDrop();
+        }
+    });
+
+    input.addEventListener("keydown", event => {
+        if (
+            event.key === "Backspace" &&
+            !input.value &&
+            index > 0
+        ) {
+            pinInputs[index - 1].focus();
+        }
+
+        if (event.key === "Enter") {
+            receiveDrop();
+        }
+    });
+
+    input.addEventListener("paste", event => {
+        event.preventDefault();
+
+        const text = (
+            event.clipboardData ||
+            window.clipboardData
+        ).getData("text");
+
+        fillPin(text);
+    });
+});
+
+function fillPin(value) {
+    const digits = String(value).replace(/\D/g, "").slice(0, 4);
+
+    pinInputs.forEach((input, index) => {
+        input.value = digits[index] || "";
+    });
+
+    const nextEmpty = pinInputs.find(input => !input.value);
+
+    if (nextEmpty) nextEmpty.focus();
+    else receiveDrop();
+}
+
+function getPinCode() {
+    return pinInputs.map(input => input.value).join("");
+}
+
+/* ==========================================
+   URL DETECTION
+=========================================== */
+
+function detectURL(text) {
+    const match = text.match(
+        /https?:\/\/[^\s<>"']+/i
+    );
+
+    return match ? match[0] : null;
+}
+
+/* ==========================================
+   RECEIVE DROP
+=========================================== */
+
+async function receiveDrop() {
+    if (isReceiving) return;
+
+    if (!db) {
+        showStatus(
+            "receiveStatus",
+            "Нет подключения к базе данных.",
+            "error"
+        );
+        $("receiveStatus").classList.remove("hidden");
+        return;
+    }
+
+    const code = getPinCode();
+
+    if (!/^\d{4}$/.test(code)) {
+        showStatus(
+            "receiveStatus",
+            "Введи все четыре цифры.",
+            "error"
+        );
+        $("receiveStatus").classList.remove("hidden");
+        return;
+    }
+
+    isReceiving = true;
+
+    const button = $("receiveButton");
+
+    try {
+        hideStatus("receiveStatus");
+        $("receivedResult").style.display = "none";
+
+        setLoading(button, true, "Ищем твой Drop...");
+
+        const { data, error } = await db
+            .from(CONFIG.TABLE)
+            .select("*")
+            .eq("code", code)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+            throw new Error("Drop с таким кодом не найден.");
+        }
+
+        if (new Date(data.expires_at).getTime() <= Date.now()) {
+            await db
+                .from(CONFIG.TABLE)
+                .delete()
+                .eq("id", data.id);
+
+            await updateCounter();
+
+            throw new Error("Срок действия этого Drop истёк.");
+        }
+
+        // Проверка секретного слова.
+        if (data.password_hint) {
+            const enteredSecret = prompt(
+                "🔒 Этот Drop защищён секретным словом. Введи его:"
+            );
+
+            if (enteredSecret === null) {
+                throw new Error("Получение отменено.");
+            }
+
+            const enteredHash = await hashSecret(enteredSecret);
+
+            if (enteredHash !== data.password_hint) {
+                throw new Error("Неверное секретное слово.");
+            }
+        }
+
+        receivedDrop = data;
+
+        displayReceivedDrop(data);
+
+        // Одноразовый Drop удаляется после отображения.
+        // В публичной клиентской схеме это не защищает
+        // от одновременного открытия с нескольких устройств.
+        if (data.is_one_time) {
+            const { error: deleteError } = await db
+                .from(CONFIG.TABLE)
+                .delete()
+                .eq("id", data.id);
+
+            if (deleteError) {
+                console.error("One-time delete:", deleteError);
+                showStatus(
+                    "receiveStatus",
+                    "Содержимое открыто, но удалить запись не удалось.",
+                    "error"
+                );
+                $("receiveStatus").classList.remove("hidden");
+            }
+        }
+
+        await updateCounter();
+
+        $("receivedResult").scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+
+    } catch (error) {
+        console.error("Receive:", error);
+
+        $("receivedResult").style.display = "none";
+
+        showStatus(
+            "receiveStatus",
+            error.message || "Не удалось получить Drop.",
+            "error"
+        );
+
+        $("receiveStatus").classList.remove("hidden");
+
+    } finally {
+        isReceiving = false;
+
+        setLoading(
+            button,
+            false,
+            "📥 Получить содержимое"
+        );
+    }
+}
+
+/* ==========================================
+   DISPLAY RECEIVED DROP
+=========================================== */
+
+function displayReceivedDrop(data) {
+    $("receivedTextArea").classList.add("hidden");
+    $("receivedImageArea").classList.add("hidden");
+
+    $("openLinkButton").classList.add("hidden");
+    $("summarizeButton").classList.add("hidden");
+    $("formatButton").classList.add("hidden");
+    $("aiResult").classList.add("hidden");
+
+    aiEnabledForReceived = CONFIG.AI_ENABLED;
+
+    if (data.content_text) {
+        $("receivedTextArea").classList.remove("hidden");
+
+        // textContent предотвращает HTML/XSS-инъекции.
+        $("receivedText").textContent = data.content_text;
+
+        const detected = detectURL(data.content_text);
+
+        if (detected) {
+            $("openLinkButton").classList.remove("hidden");
+            $("openLinkButton").dataset.url = detected;
+        }
+
+        if (aiEnabledForReceived) {
+            $("summarizeButton").classList.remove("hidden");
+            $("formatButton").classList.remove("hidden");
+        }
+    }
+
+    if (data.image_data) {
+        $("receivedImageArea").classList.remove("hidden");
+        $("receivedImage").src = data.image_data;
+    }
+
+    let info = data.is_one_time
+        ? "🔥 Одноразовый Drop. Он удалён после открытия."
+        : "⏱ Действителен до: " +
+          new Date(data.expires_at).toLocaleString("ru-RU");
+
+    $("receivedInfo").textContent = info;
+    $("receivedResult").style.display = "block";
+
+    showStatus(
+        "receiveStatus",
+        "Содержимое успешно получено!",
+        "success"
+    );
+
+    $("receiveStatus").classList.remove("hidden");
+}
+
+function openReceivedLink() {
+    const url = $("openLinkButton").dataset.url;
+
+    if (!url) return;
+
+    window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/* ==========================================
+   IMAGE DOWNLOAD
+=========================================== */
+
+function downloadReceivedImage() {
+    if (!receivedDrop?.image_data) return;
+
+    const link = document.createElement("a");
+
+    link.href = receivedDrop.image_data;
+    link.download = "vinget-dropzone-image.jpg";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+/* ==========================================
+   CLOUDFLARE AI
+=========================================== */
+
+async function runAI(action) {
+    if (!CLOUDFLARE_WORKER_URL) {
+        alert("Cloudflare Worker не настроен.");
+        return;
+    }
+
+    if (!receivedDrop?.content_text) {
+        alert("В этом Drop нет текста для обработки.");
+        return;
+    }
+
+    const button = action === "summarize"
+        ? $("summarizeButton")
+        : $("formatButton");
+
+    const originalText = button.textContent;
+
+    try {
+        button.disabled = true;
+        button.textContent = "⏳ Обработка...";
+
+        const response = await fetch(CLOUDFLARE_WORKER_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                action: action,
+                text: receivedDrop.content_text
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Cloudflare Worker: " + response.status);
+        }
+
+        const result = await response.json();
+
+        const output =
+            result.result ||
+            result.response ||
+            result.text;
+
+        if (!output) {
+            throw new Error("Worker вернул пустой результат.");
+        }
+
+        $("aiResult").textContent = output;
+        $("aiResult").classList.remove("hidden");
+
+        $("aiResult").scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+
+    } catch (error) {
+        console.error("AI:", error);
+        alert("Ошибка AI-обработки: " + error.message);
+
+    } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+    }
+}
+
+/* ==========================================
+   URL AUTO-OPEN
+=========================================== */
+
+function handleIncomingURL() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+
+    if (code && /^\d{4}$/.test(code)) {
+        switchTab("receive");
+        fillPin(code);
+    }
+}
+
+/* ==========================================
+   START APPLICATION
+=========================================== */
+
+async function startApplication() {
+    // AI toggle is enabled only when Worker is configured.
+    $("aiToggle").disabled = !CONFIG.AI_ENABLED;
+
+    if (CONFIG.AI_ENABLED) {
+        $("aiToggle").checked = true;
+    }
+
+    await initializeDatabase();
+
+    handleIncomingURL();
+}
+
+startApplication();
+
+/* ==========================================
+   PERIODIC MAINTENANCE
+=========================================== */
+
+// Очистка каждые 5 минут.
+// Для реального production-приложения лучше использовать
+// Supabase Cron / pg_cron на серверной стороне.
+
+setInterval(async () => {
+    if (db) {
+        await cleanupExpiredDrops();
+        await updateCounter();
+    }
+}, 5 * 60 * 1000);
+
+</script>
+</body>
+</html>
