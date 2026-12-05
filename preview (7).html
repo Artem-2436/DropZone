@@ -1,0 +1,1106 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f5fa">
+  <title>𝕏ℂ𝕆ℝ𝕋𝔼𝕏 DropZone</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --glass: rgba(255,255,255,.72);
+      --line: rgba(255,255,255,.9);
+      --text: #202638;
+      --muted: #788196;
+      --blue: #5478ee;
+      --blue2: #7898ff;
+      --green: #159b72;
+      --red: #d94d60;
+      --shadow: 0 18px 55px rgba(47,65,112,.10);
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 60px;
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 10% 5%, #e1eaff 0, transparent 34%),
+        radial-gradient(circle at 95% 15%, #e9e3ff 0, transparent 30%),
+        radial-gradient(circle at 50% 100%, #e5f4ff 0, transparent 35%),
+        var(--bg);
+    }
+
+    button, input, textarea, select { font: inherit; }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      margin: auto;
+    }
+
+    header {
+      text-align: center;
+      margin: 12px 0 28px;
+    }
+
+    .logo {
+      font-size: clamp(26px, 6vw, 39px);
+      font-weight: 900;
+      letter-spacing: -1.8px;
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 9px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 15px;
+      padding: 7px 12px;
+      background: rgba(255,255,255,.65);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      color: var(--muted);
+      font-size: 11px;
+      backdrop-filter: blur(15px);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: #20b987;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #20b987;
+    }
+
+    .panel {
+      padding: 25px;
+      margin-bottom: 17px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--glass);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 5px;
+      background: rgba(220,226,240,.55);
+      border-radius: 17px;
+      margin-bottom: 23px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 13px;
+      padding: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 700;
+    }
+
+    .tab.active {
+      background: white;
+      color: var(--blue);
+      box-shadow: 0 3px 12px rgba(40,55,90,.08);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 7px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+      margin: 0 0 19px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 750;
+      margin: 17px 0 8px;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid rgba(202,211,230,.75);
+      outline: none;
+      border-radius: 15px;
+      background: rgba(255,255,255,.76);
+      color: var(--text);
+      padding: 13px 14px;
+      transition: .2s;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--blue2);
+      box-shadow: 0 0 0 3px rgba(84,120,238,.10);
+    }
+
+    textarea {
+      min-height: 145px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #a1aabd;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .upload {
+      display: block;
+      border: 1.5px dashed #b9c7e8;
+      border-radius: 17px;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      background: rgba(245,248,255,.65);
+      font-size: 13px;
+    }
+
+    .upload:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .upload input { display: none; }
+
+    .preview {
+      display: none;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .preview img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 15px;
+      object-fit: contain;
+    }
+
+    .preview button {
+      display: block;
+      margin: 8px auto 0;
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .checkline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 16px;
+    }
+
+    .checkline input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--blue);
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      padding: 15px 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+    }
+
+    .btn:active { transform: scale(.985); }
+    .btn:disabled { opacity: .55; cursor: wait; }
+
+    .primary {
+      color: white;
+      background: linear-gradient(110deg, #5276ed, #7899ff);
+      box-shadow: 0 8px 20px rgba(84,120,238,.22);
+      margin-top: 20px;
+    }
+
+    .secondary {
+      color: var(--blue);
+      background: rgba(84,120,238,.09);
+      margin-top: 10px;
+    }
+
+    .ai-btn {
+      color: #6a50c8;
+      background: rgba(125,99,220,.10);
+      margin-top: 10px;
+    }
+
+    .result {
+      display: none;
+      margin-top: 20px;
+      padding: 19px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      overflow-wrap: anywhere;
+    }
+
+    .result h3 {
+      font-size: 14px;
+      margin: 0 0 12px;
+    }
+
+    .code {
+      font-size: 39px;
+      letter-spacing: 9px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--blue);
+      padding: 10px;
+    }
+
+    .copyrow {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .copyrow input {
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .copyrow button {
+      border: 0;
+      background: #edf1ff;
+      color: var(--blue);
+      border-radius: 12px;
+      padding: 0 14px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 17px auto 5px;
+    }
+
+    #qrcode img, #qrcode canvas {
+      border-radius: 10px;
+      padding: 8px;
+      background: white;
+    }
+
+    .message {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 13px;
+      margin-top: 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .message.error {
+      display: block;
+      background: #fff0f1;
+      color: #b83c50;
+    }
+
+    .message.success {
+      display: block;
+      background: #e9faf3;
+      color: #147d5d;
+    }
+
+    .content-output {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+      font-size: 13px;
+      max-height: 400px;
+      overflow: auto;
+      padding: 14px;
+      background: #f5f7fc;
+      border-radius: 13px;
+    }
+
+    .content-output img {
+      max-width: 100%;
+      border-radius: 12px;
+    }
+
+    .meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .counter {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+
+    .counter strong {
+      color: var(--blue);
+      font-size: 17px;
+    }
+
+    .hidden { display: none !important; }
+
+    footer {
+      text-align: center;
+      color: #9aa3b5;
+      font-size: 11px;
+      margin: 25px 0;
+    }
+
+    @media(max-width: 520px) {
+      body { padding: 17px 11px 40px; }
+      .panel { padding: 19px; border-radius: 22px; }
+      .grid2 { grid-template-columns: 1fr; gap: 0; }
+      .code { font-size: 34px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <h1 class="logo">𝕏ℂ𝕆ℝ𝕋𝔼𝕏</h1>
+    <div class="subtitle">DROPZONE BY VINGET · PRIVATE FILE TRANSFER</div>
+    <div class="status"><span class="dot"></span> Сервис готов к работе</div>
+  </header>
+
+  <main class="panel">
+
+    <div class="tabs">
+      <button class="tab active" id="sendTab">↑ Отправить</button>
+      <button class="tab" id="receiveTab">↓ Получить</button>
+    </div>
+
+    <!-- SEND -->
+    <section id="sendSection">
+      <h2 class="section-title">Создать передачу</h2>
+      <p class="hint">Отправь текст, ссылку, код или изображение. Получатель сможет забрать содержимое по короткому коду.</p>
+
+      <label for="content">Текст или ссылка</label>
+      <textarea id="content" maxlength="20000"
+        placeholder="Вставь сюда текст, ссылку, фрагмент кода или сообщение..."></textarea>
+
+      <label>Изображение</label>
+      <label class="upload">
+        <input type="file" id="imageInput" accept="image/*">
+        <span id="uploadLabel">＋ Выбрать изображение</span>
+      </label>
+
+      <div class="preview" id="preview">
+        <img id="previewImage" alt="Предпросмотр изображения">
+        <button id="removeImage" type="button">Удалить изображение</button>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="lifetime">Срок хранения</label>
+          <select id="lifetime">
+            <option value="600">10 минут</option>
+            <option value="3600" selected>1 час</option>
+          </select>
+        </div>
+        <div>
+          <label for="password">Пароль (необязательно)</label>
+          <input id="password" type="password" maxlength="100"
+            placeholder="Придумай пароль">
+        </div>
+      </div>
+
+      <label class="checkline">
+        <input type="checkbox" id="oneTime">
+        Удалить после первого получения
+      </label>
+
+      <button class="btn ai-btn" id="aiSend" type="button">✦ Обработать текст с помощью AI</button>
+      <button class="btn primary" id="createDrop" type="button">Создать передачу →</button>
+
+      <div class="message" id="sendMessage"></div>
+
+      <div class="result" id="createdResult">
+        <h3>Передача создана</h3>
+        <div class="code" id="createdCode">0000</div>
+        <div class="copyrow">
+          <input id="createdLink" readonly>
+          <button id="copyLink" type="button">Копировать</button>
+        </div>
+        <div id="qrcode"></div>
+        <div class="meta" id="createdMeta"></div>
+      </div>
+    </section>
+
+    <!-- RECEIVE -->
+    <section id="receiveSection" class="hidden">
+      <h2 class="section-title">Получить передачу</h2>
+      <p class="hint">Введи четырёхзначный код, который отправитель передал тебе.</p>
+
+      <label for="receiveCode">Код передачи</label>
+      <input id="receiveCode" inputmode="numeric" maxlength="4"
+        placeholder="Например, 4821">
+
+      <label for="receivePassword">Пароль, если установлен</label>
+      <input id="receivePassword" type="password"
+        placeholder="Пароль передачи">
+
+      <button class="btn primary" id="getDrop" type="button">Получить содержимое ↓</button>
+
+      <div class="message" id="receiveMessage"></div>
+
+      <div class="result" id="receivedResult">
+        <h3>Полученное содержимое</h3>
+        <div id="receivedContent" class="content-output"></div>
+        <div class="meta" id="receivedMeta"></div>
+        <button class="btn secondary" id="copyReceived" type="button">Копировать текст</button>
+        <button class="btn ai-btn" id="aiReceived" type="button">✦ Обработать полученное с помощью AI</button>
+        <div class="message" id="aiMessage"></div>
+        <div class="result" id="aiResult">
+          <h3>Ответ AI</h3>
+          <div class="content-output" id="aiOutput"></div>
+          <button class="btn secondary" id="copyAI" type="button">Копировать ответ</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="counter">
+      Всего активных передач: <strong id="activeCount">—</strong>
+    </div>
+  </main>
+
+  <footer>
+    𝕏ℂ𝕆ℝ𝕋𝔼𝕏 DROPZONE · BY VINGET
+    <br>Временная передача данных
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================
+  // CONFIGURATION
+  // =========================================
+
+  const SUPABASE_URL = "https://epklfzbvlqzarptpwsdn.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_aa5ojwVrZ7pfLE0ec0DV5w_p3Zk2fcn";
+  const AI_URL = "https://xcortex-ai.artem-ovsyankin33.workers.dev/";
+
+  const TABLE = "xd_drops";
+  const MAX_IMAGE_DIMENSION = 1280;
+  const JPEG_QUALITY = 0.80;
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  // =========================================
+  // ELEMENTS
+  // =========================================
+
+  const $ = id => document.getElementById(id);
+
+  const sendTab = $("sendTab");
+  const receiveTab = $("receiveTab");
+  const sendSection = $("sendSection");
+  const receiveSection = $("receiveSection");
+
+  let selectedImage = null;
+  let receivedDrop = null;
+  let aiAnswer = "";
+
+  // =========================================
+  // HELPERS
+  // =========================================
+
+  function showMessage(id, text, type = "error") {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "message " + type;
+  }
+
+  function hideMessage(id) {
+    const el = $(id);
+    el.textContent = "";
+    el.className = "message";
+  }
+
+  function setLoading(button, loading, text) {
+    if (loading) {
+      button.dataset.oldText = button.textContent;
+      button.textContent = text || "Подождите...";
+      button.disabled = true;
+    } else {
+      button.textContent = button.dataset.oldText || text || "Готово";
+      button.disabled = false;
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    }
+  }
+
+  async function sha256(value) {
+    const data = new TextEncoder().encode(value);
+    const hash = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hash))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  function makeCode() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  function switchTab(tab) {
+    const sending = tab === "send";
+
+    sendSection.classList.toggle("hidden", !sending);
+    receiveSection.classList.toggle("hidden", sending);
+
+    sendTab.classList.toggle("active", sending);
+    receiveTab.classList.toggle("active", !sending);
+  }
+
+  sendTab.addEventListener("click", () => switchTab("send"));
+  receiveTab.addEventListener("click", () => switchTab("receive"));
+
+  // =========================================
+  // IMAGE COMPRESSION
+  // =========================================
+
+  $("imageInput").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    hideMessage("sendMessage");
+
+    if (!file.type.startsWith("image/")) {
+      showMessage("sendMessage", "Выбери файл изображения.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      showMessage("sendMessage", "Исходное изображение слишком большое. Максимум 15 МБ.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+
+      const scale = Math.min(
+        1,
+        MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height)
+      );
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      selectedImage = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+
+      $("previewImage").src = selectedImage;
+      $("preview").style.display = "block";
+      $("uploadLabel").textContent = "✓ Изображение подготовлено";
+
+    } catch (error) {
+      showMessage("sendMessage", "Не удалось обработать изображение: " + error.message);
+    }
+  });
+
+  $("removeImage").addEventListener("click", () => {
+    selectedImage = null;
+    $("imageInput").value = "";
+    $("preview").style.display = "none";
+    $("previewImage").src = "";
+    $("uploadLabel").textContent = "＋ Выбрать изображение";
+  });
+
+  // =========================================
+  // CREATE DROP
+  // =========================================
+
+  async function generateUniqueCode() {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const code = makeCode();
+
+      const { data, error } = await db
+        .from(TABLE)
+        .select("id")
+        .eq("code", code)
+        .limit(1);
+
+      if (error) throw error;
+      if (!data || data.length === 0) return code;
+    }
+
+    throw new Error("Не удалось подобрать свободный код. Попробуй ещё раз.");
+  }
+
+  $("createDrop").addEventListener("click", async () => {
+    const button = $("createDrop");
+    const content = $("content").value.trim();
+    const password = $("password").value;
+    const oneTime = $("oneTime").checked;
+    const lifetime = Number($("lifetime").value);
+
+    hideMessage("sendMessage");
+    $("createdResult").style.display = "none";
+
+    if (!content && !selectedImage) {
+      showMessage("sendMessage", "Добавь текст, ссылку или изображение.");
+      return;
+    }
+
+    if (content.length > 20000) {
+      showMessage("sendMessage", "Текст слишком длинный.");
+      return;
+    }
+
+    setLoading(button, true, "Создаём передачу...");
+
+    try {
+      const code = await generateUniqueCode();
+      const expiresAt = new Date(Date.now() + lifetime * 1000).toISOString();
+      const passwordHash = password ? await sha256(password) : null;
+
+      const record = {
+        code,
+        content_text: content || null,
+        image_data: selectedImage || null,
+        password_hash: passwordHash,
+        is_one_time: oneTime,
+        expires_at: expiresAt
+      };
+
+      const { error } = await db
+        .from(TABLE)
+        .insert(record);
+
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("Этот код уже занят. Нажми создать ещё раз.");
+        }
+        throw error;
+      }
+
+      const link = new URL(window.location.href);
+      link.search = "";
+      link.hash = "";
+      link.searchParams.set("code", code);
+
+      $("createdCode").textContent = code;
+      $("createdLink").value = link.toString();
+
+      $("qrcode").innerHTML = "";
+      if (window.QRCode) {
+        new QRCode($("qrcode"), {
+          text: link.toString(),
+          width: 150,
+          height: 150,
+          colorDark: "#25345d",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      $("createdMeta").textContent =
+        "Истекает: " + new Date(expiresAt).toLocaleString() +
+        (oneTime ? " · Удаление после первого получения" : "");
+
+      $("createdResult").style.display = "block";
+      showMessage("sendMessage", "Передача успешно создана.", "success");
+
+      await updateCounter();
+
+    } catch (error) {
+      showMessage("sendMessage", "Ошибка создания: " + (error.message || error));
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  $("copyLink").addEventListener("click", async () => {
+    const ok = await copyText($("createdLink").value);
+    $("copyLink").textContent = ok ? "Скопировано ✓" : "Не удалось";
+    setTimeout(() => $("copyLink").textContent = "Копировать", 1800);
+  });
+
+  // =========================================
+  // RECEIVE DROP
+  // =========================================
+
+  async function receiveByCode(code, password) {
+    if (!/^\d{4}$/.test(code)) {
+      throw new Error("Код должен состоять ровно из четырёх цифр.");
+    }
+
+    const { data, error } = await db
+      .from(TABLE)
+      .select("id, code, content_text, image_data, password_hash, is_one_time, expires_at, created_at")
+      .eq("code", code)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error("Передача с таким кодом не найдена.");
+
+    if (new Date(data.expires_at).getTime() <= Date.now()) {
+      await db.from(TABLE).delete().eq("id", data.id);
+      throw new Error("Срок хранения этой передачи истёк.");
+    }
+
+    if (data.password_hash) {
+      if (!password) throw new Error("Для этой передачи требуется пароль.");
+
+      const suppliedHash = await sha256(password);
+      if (suppliedHash !== data.password_hash) {
+        throw new Error("Неверный пароль.");
+      }
+    }
+
+    return data;
+  }
+
+  function displayDrop(drop) {
+    receivedDrop = drop;
+    aiAnswer = "";
+
+    $("aiResult").style.display = "none";
+    $("aiMessage").className = "message";
+    $("aiMessage").textContent = "";
+
+    const output = $("receivedContent");
+    output.replaceChildren();
+
+    if (drop.content_text) {
+      const text = document.createElement("div");
+      text.textContent = drop.content_text;
+      output.appendChild(text);
+    }
+
+    if (drop.image_data) {
+      const image = document.createElement("img");
+      image.src = drop.image_data;
+      image.alt = "Полученное изображение";
+      image.style.display = "block";
+      image.style.marginTop = "12px";
+      output.appendChild(image);
+    }
+
+    $("receivedMeta").textContent =
+      "Создано: " + new Date(drop.created_at).toLocaleString() +
+      " · Истекает: " + new Date(drop.expires_at).toLocaleString() +
+      (drop.is_one_time ? " · Одноразовая передача" : "");
+
+    $("receivedResult").style.display = "block";
+  }
+
+  $("getDrop").addEventListener("click", async () => {
+    const button = $("getDrop");
+    const code = $("receiveCode").value.trim();
+    const password = $("receivePassword").value;
+
+    hideMessage("receiveMessage");
+    $("receivedResult").style.display = "none";
+
+    setLoading(button, true, "Ищем передачу...");
+
+    try {
+      const drop = await receiveByCode(code, password);
+      displayDrop(drop);
+
+      if (drop.is_one_time) {
+        // Удаляем после успешной проверки пароля и получения данных.
+        const { error } = await db
+          .from(TABLE)
+          .delete()
+          .eq("id", drop.id);
+
+        if (error) {
+          console.error("One-time deletion failed:", error);
+          showMessage(
+            "receiveMessage",
+            "Содержимое получено, но автоматическое удаление не подтвердилось. Обратись к владельцу сервиса.",
+            "error"
+          );
+        } else {
+          showMessage("receiveMessage", "Одноразовая передача получена и удалена.", "success");
+        }
+      } else {
+        showMessage("receiveMessage", "Передача успешно получена.", "success");
+      }
+
+      await updateCounter();
+
+    } catch (error) {
+      showMessage("receiveMessage", error.message || "Не удалось получить передачу.");
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  $("receiveCode").addEventListener("input", event => {
+    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 4);
+  });
+
+  $("copyReceived").addEventListener("click", async () => {
+    const text = receivedDrop?.content_text || "";
+    if (!text) {
+      showMessage("receiveMessage", "В передаче нет текста для копирования.");
+      return;
+    }
+
+    const ok = await copyText(text);
+    showMessage(
+      "receiveMessage",
+      ok ? "Текст скопирован." : "Не удалось скопировать текст.",
+      ok ? "success" : "error"
+    );
+  });
+
+  // =========================================
+  // AI
+  // =========================================
+
+  async function askAI(text) {
+    if (!text || !text.trim()) {
+      throw new Error("Нет текста для AI-обработки.");
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+
+    try {
+      const response = await fetch(AI_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text }),
+        signal: controller.signal
+      });
+
+      const raw = await response.text();
+      let data;
+
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        throw new Error("Worker вернул некорректный ответ: " + raw.slice(0, 300));
+      }
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error ||
+          data.details ||
+          "AI Worker вернул HTTP " + response.status
+        );
+      }
+
+      const answer = data.response || data.result || data.text;
+      if (!answer) throw new Error("AI вернул пустой ответ.");
+
+      return answer;
+
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("AI не ответил за 60 секунд. Попробуй ещё раз.");
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  $("aiSend").addEventListener("click", async () => {
+    const button = $("aiSend");
+    const text = $("content").value.trim();
+
+    if (!text) {
+      showMessage("sendMessage", "Сначала введи текст для обработки AI.");
+      return;
+    }
+
+    hideMessage("sendMessage");
+    setLoading(button, true, "AI анализирует текст...");
+
+    try {
+      const answer = await askAI(text);
+      $("content").value = answer;
+      showMessage("sendMessage", "AI обработал текст. Проверь результат перед отправкой.", "success");
+    } catch (error) {
+      showMessage("sendMessage", "Ошибка AI-обработки: " + error.message);
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  $("aiReceived").addEventListener("click", async () => {
+    const button = $("aiReceived");
+    const text = receivedDrop?.content_text || "";
+
+    if (!text.trim()) {
+      showMessage("aiMessage", "В полученной передаче нет текста для AI.");
+      return;
+    }
+
+    hideMessage("aiMessage");
+    $("aiResult").style.display = "none";
+    setLoading(button, true, "AI обрабатывает...");
+
+    try {
+      aiAnswer = await askAI(text);
+      $("aiOutput").textContent = aiAnswer;
+      $("aiResult").style.display = "block";
+      showMessage("aiMessage", "AI обработка завершена.", "success");
+    } catch (error) {
+      showMessage("aiMessage", "Ошибка AI: " + error.message);
+    } finally {
+      setLoading(button, false);
+    }
+  });
+
+  $("copyAI").addEventListener("click", async () => {
+    if (!aiAnswer) return;
+    const ok = await copyText(aiAnswer);
+    showMessage(
+      "aiMessage",
+      ok ? "Ответ AI скопирован." : "Не удалось скопировать ответ.",
+      ok ? "success" : "error"
+    );
+  });
+
+  // =========================================
+  // CLEANUP AND COUNTER
+  // =========================================
+
+  async function cleanupExpired() {
+    const { error } = await db
+      .from(TABLE)
+      .delete()
+      .lt("expires_at", new Date().toISOString());
+
+    if (error) {
+      console.warn("Expired cleanup:", error.message);
+    }
+  }
+
+  async function updateCounter() {
+    const { count, error } = await db
+      .from(TABLE)
+      .select("*", { count: "exact", head: true })
+      .gt("expires_at", new Date().toISOString());
+
+    if (error) {
+      $("activeCount").textContent = "—";
+      console.warn("Counter error:", error.message);
+      return;
+    }
+
+    $("activeCount").textContent = count ?? 0;
+  }
+
+  // =========================================
+  // URL CODE SUPPORT
+  // =========================================
+
+  async function handleUrlCode() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+
+    if (!code) return;
+
+    switchTab("receive");
+    $("receiveCode").value = code;
+
+    // Если код пришёл в URL, сразу показываем форму получения.
+    // Пароль пользователь введёт вручную, если он установлен.
+    if (/^\d{4}$/.test(code)) {
+      $("receivePassword").focus();
+    }
+  }
+
+  // =========================================
+  // START
+  // =========================================
+
+  async function init() {
+    if (!window.supabase) {
+      showMessage("sendMessage", "Не загрузилась библиотека Supabase. Обнови страницу.");
+      return;
+    }
+
+    await cleanupExpired();
+    await updateCounter();
+    await handleUrlCode();
+
+    // Обновляем счётчик периодически.
+    setInterval(updateCounter, 30000);
+  }
+
+  init();
+
+})();
+</script>
+</body>
+</html>
